@@ -158,20 +158,23 @@ volumeMounts:
 
 A compose stack runs on SIDEPIECE as project `tfreg-smoke` (container
 `tfreg-smoke-terraform-registry-1`, service `terraform-registry`, `127.0.0.1:5502` → 8080,
-created 2026-09-25, restarted since). Its compose labels point at this repo's `docker-compose.yml`,
-but it does **not** match anything in it:
+created 2026-09-25, last (re)started 2026-12-02T06:52Z, restart count 0). Its compose labels point at
+this repo's `docker-compose.yml`, but it does **not** match anything in it:
 
-- It is running the **scanner** image (`ghcr.io/brandencobb/terraform-registry-scanner:v2.3.1`
-  lineage, sha `be21bbda`, container env carries `SCAN_MAX_REPORT_MB` / `TRIVY_CACHE_DIR`), and that
-  image ID is **no longer in the local image store** — `docker image inspect` on it fails, so a
-  `docker compose -p tfreg-smoke up` would recreate the container from a different image.
-- `BASE_URL=http://127.0.0.1:5502` and a throwaway `REGISTRY_API_KEY` were passed as ad-hoc env;
-  neither is declared in the compose file, so a recreate drops the key and moves the port back to
-  `${REGISTRY_PORT:-5000}`.
+- It runs the **scanner** image, and that image *is* present locally as
+  `ghcr.io/brandencobb/terraform-registry-scanner:v2.3.1` (ID `3a05789a…`, exactly the image the
+  container is running — re-verified 2026-12-05 21:00; a doc pass earlier that day recorded the ID as
+  missing from the store, which is no longer true). A plain `restart` is therefore safe, but a
+  `docker compose -p tfreg-smoke up` **recreate** still switches image: the compose file's `image:`
+  resolves to the non-scanner `ghcr.io/brandencobb/terraform-registry:v2.3.1`, which is not local
+  (only `…:2.4.0` is), so the recreate pulls the 36 MB non-scanner build and loses
+  `SCAN_MAX_REPORT_MB` / `TRIVY_CACHE_DIR` scanner behaviour.
+- `BASE_URL=http://127.0.0.1:5502` and a throwaway `REGISTRY_API_KEY` (`compose-smoke-key`) were passed
+  as ad-hoc env; neither is declared in the compose file, so a recreate drops the key and moves the
+  port back to `${REGISTRY_PORT:-5000}` (current mapping `127.0.0.1:5502` → `8080`).
 - The compose file pins `v2.3.1` in both `image:` and `build.args.VERSION` while the repo is tagged
-  `v2.4.0`, and `terraform-registry:v2.3.1` is not present locally (the tag exists upstream, so a
-  recreate pulls the non-scanner v2.3.1). Anything exercised on :5502 is v2.3.1-scanner behaviour,
-  not `main`'s — bump both pins (or override `IMAGE_TAG`) and rebuild before trusting a smoke run.
+  `v2.4.0` — anything exercised on :5502 is v2.3.1-scanner behaviour, not `main`'s. Bump both pins
+  (or override `IMAGE_TAG`) and rebuild before trusting a smoke run.
 
 Treat :5502 as a stale ad-hoc environment, not a deployment of the current tree. Nothing in
 `scripts/`, `tests/` or the Makefile references it; tear it down with
