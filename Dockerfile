@@ -16,7 +16,7 @@ COPY cmd/tfreg/*.go ./cmd/tfreg/
 RUN cd cmd/tfreg && CGO_ENABLED=0 GOOS=linux go build -trimpath \
     -ldflags="-w -s -X main.version=${VERSION}" -o /app/tfreg .
 
-FROM alpine:3.24
+FROM alpine:3.25
 
 ARG VERSION=dev
 LABEL org.opencontainers.image.source="https://github.com/BrandenCobb/terraform-registry" \
