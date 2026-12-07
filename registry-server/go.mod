@@ -1,6 +1,6 @@
 module github.com/BrandenCobb/terraform-registry
 
-go 1.27.2
+go 1.27.4
 
 require (
 	github.com/ProtonMail/go-crypto v1.5.2

@@ -59,10 +59,10 @@ cd registry-server && go test -v ./...
 docker-compose up -d
 ```
 
-## Toolchain & CI (verified 2026-10-15, re-checked 2026-11-01)
+## Toolchain & CI (verified 2026-10-15, re-checked 2026-12-07)
 
-- **Go 1.27.2 is the pinned language version** in `registry-server/go.mod`, `cmd/tfreg/go.mod`, and both CI workflows (`go-version: '1.27.2'`). The bump was security-driven (GO-2026-6617, an HTTP/2 HPACK race; the 1.27.1 step fixed stdlib `govulncheck` findings) — don't lower it to work around tooling friction.
-- **The build image is allowed to run ahead of the language pin** (as of 2026-11-01): `Dockerfile` uses `golang:1.27.3-alpine` after dependabot PR #48, while `go.mod` and the workflows stay on 1.27.2. That pin is still >= the `go` directive, so it is fine — but if you touch the toolchain, bump the image, `go.mod`, and both workflows together rather than inventing a fourth version.
+- **Go 1.27.4 is the pinned language version** in `registry-server/go.mod`, `cmd/tfreg/go.mod`, and both CI workflows (`go-version: '1.27.4'`). Bumps are security-driven: GO-2026-6617 (HTTP/2 HPACK race) took it to 1.27.1/1.27.2, and the stdlib `net/http` finding fixed in 1.27.4 took it here — don't lower it to work around tooling friction.
+- **Pin the toolchain in one step**: `Dockerfile` (`FROM golang:1.27.4-alpine`), both `go.mod` files, and both workflow `go-version:` inputs move together. A stale `go-version:` in CI is what kept `govulncheck` reporting a stdlib CVE that only the newer toolchain fixes.
 - **Local checkout is a mirror, not the source of truth**: on 2026-11-01 `origin/main` carried 8 unreviewed dependabot merges (#46 login-action 4.7.0, #47 trivy-action, #48 golang 1.27.3, #49 `oras.land/oras-go/v2` 2.6.2→2.6.4 in `cmd/tfreg`) that the on-disk tree had not fast-forwarded to; everything above was then read from `origin/main`, and the checkout was fast-forwarded on 2026-11-02 (doc-commit conflict resolved by rebase). Check `git status -sb` for `behind` before reading a version out of the working tree, and never `git checkout` over the drift to make docs match — dependabot merges land on `origin/main` and the working tree follows later.
 - **`govulncheck` v1.6.0 is a blocking CI gate** for both modules. A new finding fails the build.
 - **`gosec` v2.29.0 is advisory only** (`|| true` in `.github/workflows/ci.yml` and `release.yml`) because gosec's SSA analysis lags new Go releases and errored on 1.27.x export data. Fix real findings, but don't read the job status as a gate.

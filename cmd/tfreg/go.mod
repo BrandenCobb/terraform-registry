@@ -1,6 +1,6 @@
 module github.com/BrandenCobb/terraform-registry/cmd/tfreg
 
-go 1.27.2
+go 1.27.4
 
 require (
 	github.com/opencontainers/go-digest v1.0.0
