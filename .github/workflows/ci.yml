@@ -70,7 +70,7 @@ jobs:
           tags: terraform-registry:test
           build-args: VERSION=ci
       - name: Scan image
-        uses: aquasecurity/trivy-action@8f28faec26515256b6d22074d1d2a8986f4cbd87
+        uses: aquasecurity/trivy-action@475ab18123c21804f6ef7a5d0f5c80d7f136cc78
         with:
           image-ref: terraform-registry:test
           format: table
